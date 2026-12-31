@@ -341,14 +341,27 @@ export async function POST(request: Request) {
         console.log(`[v0] conv trace=${traceId} total=${totalMs.toFixed(0)}ms turns=${turnCount} mode=${mode}`)
 
         if (turnCount === 0) {
-          send({ type: 'error', error: 'The cats got distracted and wandered off.' })
+          console.error(`[v0] conv trace=${traceId} produced no turns model=${cfg.model} progressive=${progressive} output_chars=${fullText.length}`)
+          send({ type: 'error', error: `The cats got distracted and wandered off. The model (${cfg.model}) returned no usable reply.` })
         } else {
           send({ type: 'done', conversationEnded })
         }
       } catch (error) {
-        console.error(`[v0] conv trace=${traceId} generation failed:`, error instanceof Error ? error.message : 'unknown error')
-        // If turns were already sent, the client keeps them; otherwise it surfaces the error.
-        send({ type: 'error', error: 'The cats are temporarily distracted. Try again in a moment.' })
+        const status = error instanceof OpenAI.APIError ? error.status : undefined
+        const code = error instanceof OpenAI.APIError ? error.code : undefined
+        console.error(
+          `[v0] conv trace=${traceId} generation failed: name=${error instanceof Error ? error.name : 'unknown'} status=${status ?? 'n/a'} code=${code ?? 'n/a'} model=${cfg.model} message=${error instanceof Error ? error.message : 'unknown error'}`
+        )
+        // Status and model name are safe to expose; they make a misconfiguration obvious without
+        // leaking keys or provider payloads. If turns were already sent, the client keeps them.
+        const reason =
+          status === 401 ? 'OpenAI rejected the API key.'
+          : status === 404 ? `OpenAI doesn’t recognise the model “${cfg.model}”. Check OPENAI_MODEL.`
+          : status === 429 ? 'OpenAI is rate limiting or out of quota.'
+          : status === 400 ? `OpenAI rejected the request for model “${cfg.model}”.`
+          : status ? `OpenAI returned an error (${status}).`
+          : 'The connection to OpenAI failed.'
+        send({ type: 'error', error: `The cats are temporarily distracted. ${reason}` })
       } finally {
         controller.close()
       }
