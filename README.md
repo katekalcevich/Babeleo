@@ -63,8 +63,8 @@ Create `.env.local` in the project root:
 ```dotenv
 OPENAI_API_KEY=your_openai_api_key
 
-# Optional: defaults to gpt-5-mini
-OPENAI_MODEL=gpt-5-mini
+# Optional: defaults to gpt-6-luna
+OPENAI_MODEL=gpt-6-luna
 
 # Optional: required only for generated voices
 ELEVENLABS_API_KEY=your_elevenlabs_api_key
@@ -75,12 +75,14 @@ LEO_VOICE=your_leo_voice_id
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | Yes | Generates conversations through the OpenAI Responses API. |
-| `OPENAI_MODEL` | No | Overrides the conversation model. The code defaults to `gpt-5-mini`. |
+| `OPENAI_MODEL` | No | Overrides the conversation model. The code defaults to `gpt-6-luna` in `lib/model-config.ts`. |
 | `ELEVENLABS_API_KEY` | No | Enables generated speech. Without it, dialogue remains available as text. |
 | `BABE_VOICE` | No | ElevenLabs voice ID used for Babe. Required with speech enabled. |
 | `LEO_VOICE` | No | ElevenLabs voice ID used for Leo. Required with speech enabled. |
 
 Keep `.env.local` out of source control. The repository's `.gitignore` already ignores `.env*` files.
+
+The model in `OPENAI_MODEL` must exist on your OpenAI account; an unrecognised name is reported in the room as a model error. Capability settings (reasoning effort, verbosity, prompt caching) are resolved per model family in `lib/model-config.ts`, so switching to another supported family needs no code change. Unknown models are sent no optional tuning parameters rather than risking a rejected request.
 
 ### Run locally
 
@@ -114,6 +116,8 @@ Four conversation modes are implemented:
 Solo, both, and surprise conversations use a compact progressive format so speaker identity and dialogue can arrive incrementally. Cats-only conversations stream complete, schema-validated turns. The client appends each turn to the transcript and can begin voice playback while later turns are still being generated.
 
 Conversation context is request-scoped rather than stored in a database. The server keeps at most the latest 10 history entries, caps individual entries at 600 characters, and limits retained history to 4,000 characters.
+
+Each response carries an `X-Trace-Id` header that is echoed in the `meta` event and server logs for debugging. When generation fails, the stream sends an `error` event whose message names the reason in plain language—such as a rejected API key, an unrecognised model, or a rate limit—without exposing keys or provider payloads.
 
 ## Voice playback
 

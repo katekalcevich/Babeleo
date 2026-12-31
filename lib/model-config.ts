@@ -11,11 +11,11 @@
 // changes silently. To benchmark another model, set OPENAI_MODEL (no code change needed); to make a
 // new default permanent, update DEFAULT_MODEL and add its capabilities to MODEL_CAPABILITIES.
 
-export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high'
+export type ReasoningEffort = 'none' | 'minimal' | 'low' | 'medium' | 'high'
 export type Verbosity = 'low' | 'medium' | 'high'
 
 // Documented production fallback when OPENAI_MODEL is unset.
-export const DEFAULT_MODEL = 'gpt-5-mini'
+export const DEFAULT_MODEL = 'gpt-6-luna'
 
 // Bumped whenever the stable instruction/profile prefix changes, so prompt-cache keys don't collide
 // across incompatible prompt versions.
@@ -35,6 +35,10 @@ type Capabilities = Omit<ModelConfig, 'model'>
 
 // Prefix-matched capability registry. Order matters: the first matching prefix wins.
 const MODEL_CAPABILITIES: { prefix: RegExp; caps: Capabilities }[] = [
+  // GPT-6 family: reasoning.effort accepts 'none' (not 'minimal'), which is the fastest option for
+  // casual chat. Verbosity is left unset because it isn't documented for this family and an
+  // unsupported parameter would reject the whole request.
+  { prefix: /^gpt-6/, caps: { family: 'gpt-6', reasoningEffort: 'none', supportsPromptCacheKey: true } },
   // GPT-5 family: supports reasoning.effort down to 'minimal' and text.verbosity. 'minimal' effort
   // gets the first token out fastest, which dominates perceived latency on casual chat.
   { prefix: /^gpt-5/, caps: { family: 'gpt-5', reasoningEffort: 'minimal', verbosity: 'low', supportsPromptCacheKey: true } },

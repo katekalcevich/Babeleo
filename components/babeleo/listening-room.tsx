@@ -41,6 +41,7 @@ export function ListeningRoom() {
   const [draft, setDraft] = useState('')
   const [followUpDraft, setFollowUpDraft] = useState('')
   const [playError, setPlayError] = useState('')
+  const [loadErrorMessage, setLoadErrorMessage] = useState('')
   const [followUpError, setFollowUpError] = useState('')
   const player = useTurnPlayer()
   const requestIdRef = useRef(0)
@@ -124,6 +125,7 @@ export function ListeningRoom() {
     } catch (err) {
       if (isStale() || isAbortError(err)) return
       player.stop()
+      setLoadErrorMessage(err instanceof Error && err.message ? err.message : '')
       setLoadState('error')
     }
   }
@@ -156,7 +158,7 @@ export function ListeningRoom() {
       if (isStale() || isAbortError(err)) return
       player.stop()
       setLoadState('idle')
-      setVoiceError('They got distracted. Try again.')
+      setVoiceError(err instanceof Error && err.message ? err.message : 'They got distracted. Try again.')
     }
   }
 
@@ -262,7 +264,7 @@ export function ListeningRoom() {
   const isPlaying = player.state === 'playing' || player.state === 'loading'
   const activeIndex = isPlaying && player.currentIndex >= 0 ? playbackMap[player.currentIndex] ?? -1 : -1
   const current = activeIndex >= 0 ? lines[activeIndex] : undefined
-  const loadError = loadState === 'error' ? 'They got distracted. Try another topic.' : null
+  const loadError = loadState === 'error' ? loadErrorMessage || 'They got distracted. Try another topic.' : null
 
   const busy = loadState === 'loading'
   const micLabel = !voiceSupported
