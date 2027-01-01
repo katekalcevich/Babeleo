@@ -18,8 +18,8 @@ A playful AI conversation app starring Babe and Leo—two cats with distinct per
 
 ## Features
 
-- Chat with Babe, Leo, or both cats together.
-- Listen to the cats discuss built-in topics such as raccoons, the bed, dinner, and the vacuum—or choose a surprise topic.
+- Listen to Babe and Leo talk to each other about built-in topics such as raccoons, the bed, dinner, and the vacuum—or pick "Surprise me" for a random topic.
+- Join in by typing or speaking a message; both cats respond and build a back-and-forth around it.
 - Continue a conversation with follow-up messages or ask the cats to keep talking.
 - Stream responses turn by turn so the conversation starts before the full reply is ready.
 - Preserve recent conversation context while keeping prompts bounded.
@@ -106,14 +106,14 @@ The project currently does not define lint or test scripts.
 
 The browser sends the selected mode, topic or message, and recent transcript to `POST /api/conversation`. The server validates the request, bounds the supplied history, assembles the relevant personality and memory context, and streams model output back as newline-delimited JSON.
 
-Four conversation modes are implemented:
+The listening room has two ways to start a conversation, both sent to the same endpoint:
 
-- `solo`: one selected cat replies.
-- `both`: Babe and Leo respond in an extended exchange.
-- `cats-only`: the cats discuss a topic with each other using validated structured output.
-- `surprise`: one or both cats respond according to the selected context.
+- **Listen to a topic** — choosing a built-in topic or "Surprise me" sends `mode: 'cats-only'` with the topic. Babe and Leo talk to each other about it, and the model returns 6–10 alternating turns as schema-validated structured output. "Keep them talking" continues the same exchange, passing the current transcript as history.
+- **Join in** — typing or speaking a message sends `mode: 'both'` with the message and any recent transcript. Both cats respond in an extended back-and-forth, and follow-up messages continue the thread.
 
-Solo, both, and surprise conversations use a compact progressive format so speaker identity and dialogue can arrive incrementally. Cats-only conversations stream complete, schema-validated turns. The client appends each turn to the transcript and can begin voice playback while later turns are still being generated.
+The request schema and prompt builder also accept `solo` (one selected cat replies) and `surprise` (a cat starts a conversation unprompted) modes. These are exercised by the developer test page (`components/dev-personality-test.tsx`), but the listening room does not currently expose them. Note that the "Surprise me" button in the UI picks a random topic and still uses `cats-only`; it is not the API's `surprise` mode.
+
+`both` (along with the API-only `solo` and `surprise`) uses a compact progressive format so speaker identity and dialogue can arrive incrementally. `cats-only` streams complete, schema-validated turns. The client appends each turn to the transcript and can begin voice playback while later turns are still being generated.
 
 Conversation context is request-scoped rather than stored in a database. The server keeps at most the latest 10 history entries, caps individual entries at 600 characters, and limits retained history to 4,000 characters.
 
@@ -129,7 +129,7 @@ Because browsers restrict autoplay, interact with the page before expecting gene
 
 | Route | Method | Description |
 | --- | --- | --- |
-| `/api/conversation` | `POST` | Validates input and streams AI-generated turns as NDJSON. |
+| `/api/conversation` | `POST` | Validates input (`mode`, `selectedCat`, `topic`, `message`, `history`) and streams AI-generated turns as NDJSON. |
 | `/api/speech` | `GET`, `POST` | Streams a Babe or Leo voice response from ElevenLabs. |
 | `/api/health` | `GET` | Reports whether OpenAI, ElevenLabs, and both voice IDs are configured. |
 
